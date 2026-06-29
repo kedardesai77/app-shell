@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Mirrors the Clerk user. Created/updated/deleted via the Clerk webhook
+// (src/app/api/webhooks/clerk/route.ts) so this table always reflects
+// who's in Clerk without you having to manage passwords or sessions.
+model Profile {
+  id          String   @id @default(cuid())
+  clerkUserId String   @unique
+  email       String   @unique
+  name        String?
+  bio         String?
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  notes Note[]
+}
+
+// A minimal example resource so the dashboard has real, working CRUD
+// (create/read/delete) wired to Postgres through Prisma. Copy this model
+// as the template for your real domain objects (e.g. bands, songs, setlists).
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  body      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId String
+  owner   Profile @relation(fields: [ownerId], references: [clerkUserId])
+
+  @@index([ownerId])
+}

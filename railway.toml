@@ -1,0 +1,25 @@
+# Railway deploy config. Railway auto-detects this Node/Next.js project via
+# Nixpacks; this file just pins the build/start/health behavior explicitly.
+#
+# Setup on Railway (one time):
+#   1. New Project -> Deploy from GitHub repo (this repo)
+#   2. Add a plugin: "Postgres" -> Railway creates DATABASE_URL automatically
+#      and injects it into this service's environment.
+#   3. Add the remaining variables from .env.example (Clerk keys, webhook
+#      secret) under this service's "Variables" tab.
+#   4. Deploy. Railway runs `npm install` (which runs `prisma generate` via
+#      postinstall), then the build command, then the start command below.
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm run build"
+
+[deploy]
+# Applies any pending migrations against the production DB, then starts
+# the server. Safe to run on every deploy: prisma migrate deploy is a no-op
+# if there's nothing new to apply.
+startCommand = "npx prisma migrate deploy && npm run start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
